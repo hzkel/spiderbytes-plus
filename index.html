@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpiderBytes+</title>
+<meta name="description" content="Every SpiderBytes post, sorted: today's issue, this week's events, and what is due soon.">
+<meta name="theme-color" content="#0b1160">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000066'/%3E%3Ctext x='15' y='23' font-family='Georgia' font-size='19' fill='white' text-anchor='middle'%3ES%3C/text%3E%3Crect x='23' y='19' width='4' height='4' fill='%23cc2222'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+
+<header class="site-header">
+  <a class="wordmark" href="#today"><strong>SpiderBytes+<span class="dot">.</span></strong><small>Unofficial campus bulletin</small></a>
+  <nav aria-label="Main navigation">
+    <a href="#today" data-view="today">Today</a>
+    <a href="#week" data-view="week">This week</a>
+    <a href="#deadlines" data-view="deadlines">Deadlines</a>
+    <a href="#all" data-view="all">All posts</a>
+    <a href="#saved" data-view="saved">Saved<span class="badge" data-saved-count hidden></span></a>
+  </nav>
+  <span class="header-note">Swipe. Save. Show up.</span>
+</header>
+
+<main id="content">
+  <section class="page-heading">
+    <div>
+      <div class="eyebrow">University of Richmond daily announcements</div>
+      <h1>SpiderBytes+<span class="dot">.</span></h1>
+    </div>
+    <div class="issue-box" id="issue" hidden><span>Latest issue</span><span id="issue-date"></span></div>
+  </section>
+
+  <div class="edition"><span id="lead">Loading posts…</span><a href="#week">See this week</a></div>
+  <p class="notice" id="note" hidden></p>
+
+  <section class="swipe" id="swipe" aria-labelledby="swipe-title" hidden>
+    <div class="swipe-copy">
+      <div class="eyebrow">Swipe through the latest issue</div>
+      <h2 id="swipe-title">Right to save. Left to skip.</h2>
+      <p>Each card is one post in a sentence or two. Tap a card for the full details and link. Arrow keys work too.</p>
+      <div class="first-label">Start with</div>
+      <div class="first-pills" id="first-pills" role="group" aria-label="Category to see first"></div>
+      <div class="progress">
+        <div class="progress-text"><span id="deck-progress"></span><span id="deck-saved"></span></div>
+        <div class="progress-bar"><i id="deck-bar"></i></div>
+      </div>
+      <div class="swipe-links">
+        <button class="text-button" type="button" id="deck-restart">Start this issue over</button>
+        <a class="text-button" href="#saved">See saved posts</a>
+      </div>
+    </div>
+    <div class="deck-area">
+      <div class="deck" id="deck" tabindex="0" aria-label="Post cards. Left arrow skips, right arrow saves, Enter opens details."></div>
+      <div class="deck-actions">
+        <button class="round small" type="button" id="deck-undo" aria-label="Undo last swipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="round skip" type="button" id="deck-skip" aria-label="Skip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button class="round save" type="button" id="deck-save" aria-label="Save"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></button>
+        <button class="round small" type="button" id="deck-info" aria-label="Open details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <form class="home-search" role="search" id="search-form">
+    <label for="q">What are you looking for?</label>
+    <div>
+      <input id="q" type="search" placeholder="Try study abroad, Gottwald, free food…" autocomplete="off">
+      <button class="button dark" type="submit">Search posts</button>
+    </div>
+    <span>Searches titles, descriptions, places and categories from the last 60 days.</span>
+  </form>
+
+  <div class="awards" id="awards"></div>
+  <p class="micro">Unofficial · Built from the daily SpiderBytes email · Times are as posted, so check the link before you go.</p>
+
+  <section class="section" id="board">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow" id="v-eyebrow"></div>
+        <h2 id="v-title"></h2>
+        <p id="v-sub"></p>
+      </div>
+      <span class="count" id="v-count"></span>
+    </div>
+    <div class="segmented" id="chips" role="group" aria-label="Filter by category"></div>
+    <div id="view" aria-live="polite"></div>
+  </section>
+
+  <section class="contact" id="contact" aria-labelledby="contact-title">
+    <div class="contact-copy">
+      <div class="eyebrow">Questions, ideas or something broke?</div>
+      <h2 id="contact-title">Send a message.</h2>
+      <p>It goes straight to the person who runs SpiderBytes+. Add your email so you can get a reply. Your email is only used to answer you.</p>
+    </div>
+    <form class="contact-form" id="contact-form" novalidate>
+      <label class="field-label"><span>Your email</span><input class="field" id="c-email" type="email" autocomplete="email" maxlength="200" required placeholder="you@richmond.edu"></label>
+      <label class="field-label"><span>What is it about?</span>
+        <select class="field" id="c-topic">
+          <option>Feedback</option>
+          <option>Something is wrong or broken</option>
+          <option>A post I want listed</option>
+          <option>Other</option>
+        </select></label>
+      <label class="field-label"><span>Message</span><textarea class="field" id="c-body" rows="5" minlength="3" maxlength="2000" required placeholder="Write whatever you want…"></textarea></label>
+      <div class="honey" aria-hidden="true"><label>Leave this empty <input id="c-site" tabindex="-1" autocomplete="off"></label></div>
+      <div class="contact-foot">
+        <button class="button dark" type="submit" id="c-send">Send message</button>
+        <span class="counter" id="c-count">0 / 2,000</span>
+      </div>
+      <p class="msg" id="c-msg" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <a class="brand" href="#today">SpiderBytes+.</a>
+  <span>Unofficial. Not affiliated with the University of Richmond.</span>
+  <a href="#contact">Contact</a>
+  <a href="https://wwws.richmond.edu/spiderbytes" target="_blank" rel="noopener">Official SpiderBytes</a>
+  <a href="admin">Admin</a>
+</footer>
+
+<nav class="mobile-nav" aria-label="Quick navigation">
+  <a href="#swipe" data-view="swipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="17" rx="3" transform="rotate(8 12 11.5)"/><path d="M3.5 7.5 5 18"/></svg><span>Swipe</span></a>
+  <a href="#today" data-view="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/></svg><span>Today</span></a>
+  <a href="#week" data-view="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Week</span></a>
+  <a href="#deadlines" data-view="deadlines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Deadlines</span></a>
+  <a href="#saved" data-view="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg><span>Saved</span><span class="badge" data-saved-count hidden></span></a>
+</nav>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <button class="x" id="d-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <span class="cat" id="d-cat"></span>
+    <h2 id="d-title"></h2>
+    <div class="meta" id="d-meta"></div>
+    <p id="d-about"></p>
+    <div class="sheet-actions">
+      <a class="button dark" id="d-link" target="_blank" rel="noopener">Open the full post</a>
+      <button class="button" type="button" id="d-save">Save</button>
+    </div>
+    <div class="cal-row" id="d-cal" hidden></div>
+  </div>
+</div>
+
+<div class="onboard" id="onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title" hidden>
+  <div class="onboard-card">
+    <div class="eyebrow">Welcome to SpiderBytes+</div>
+    <h2 id="ob-title">What do you want to see first?</h2>
+    <p>Pick a category. Those posts come first as quick cards, then the rest of the issue. Swipe right to save, left to skip.</p>
+    <div class="ob-grid" id="ob-grid"></div>
+    <button class="button dark ob-all" type="button" data-first="All">Show me everything</button>
+    <div class="ob-foot"><button class="text-button" type="button" id="ob-skip">Skip to the full board</button></div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

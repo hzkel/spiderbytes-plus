@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>SpiderBytes+ Admin</title>
+<meta name="theme-color" content="#000066">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="wordmark" href="./"><strong>SpiderBytes+<span class="dot">.</span></strong><small>Admin desk</small></a>
+  <nav aria-label="Admin navigation">
+    <a href="./">View site</a>
+    <a href="#" id="signout" hidden>Sign out</a>
+  </nav>
+  <span class="header-note">Admins only</span>
+</header>
+
+<main>
+  <section class="page-heading">
+    <div>
+      <div class="eyebrow">Admin desk</div>
+      <h1>Post to SpiderBytes+<span class="dot">.</span></h1>
+      <p id="who">Sign in to add or remove posts.</p>
+    </div>
+  </section>
+  <p class="notice" id="setup" hidden>Supabase is not connected yet. You can test the email reader here, but nothing will be saved until you fill in config.js.</p>
+
+  <form id="login" class="panel" hidden>
+    <h2>Sign in</h2>
+    <label class="field-label"><span>Email</span><input class="field" id="email" type="email" autocomplete="username" required></label>
+    <label class="field-label"><span>Password</span><input class="field" id="password" type="password" autocomplete="current-password" required></label>
+    <button class="button dark" type="submit">Sign in</button>
+    <p class="msg" id="login-msg" aria-live="polite"></p>
+  </form>
+
+  <div id="tools" hidden>
+    <div class="segmented" id="tabs" role="group" aria-label="Admin tools">
+      <button type="button" data-tab="paste" aria-pressed="true">Paste an email</button>
+      <button type="button" data-tab="single" aria-pressed="false">Add one post</button>
+      <button type="button" data-tab="recent" aria-pressed="false">Recent posts</button>
+      <button type="button" data-tab="messages" aria-pressed="false">Messages<span class="badge" id="msg-badge" hidden></span></button>
+    </div>
+
+    <form id="tab-paste" class="panel">
+      <div class="eyebrow">Fastest way</div>
+      <h2>Paste a SpiderBytes email</h2>
+      <p class="hint">Open the email, select all, copy, and paste below. Every post is read automatically and reposts are skipped. Untick anything you want to leave out.</p>
+      <label class="field-label"><span>Email text</span><textarea class="field mono" id="p-text" rows="9" spellcheck="false"></textarea></label>
+      <label class="field-label"><span>Issue date</span><input class="field short" id="p-date" type="date"></label>
+      <div id="p-preview"></div>
+      <button class="button dark" id="p-save" type="submit" disabled>Publish posts</button>
+      <p class="msg" id="p-msg" aria-live="polite"></p>
+    </form>
+
+    <form id="tab-single" class="panel" hidden>
+      <div class="eyebrow">By hand</div>
+      <h2>Add one post</h2>
+      <label class="field-label"><span>Title</span><input class="field" id="s-title" required maxlength="160"></label>
+      <label class="field-label"><span>Category</span><select class="field short" id="s-cat"></select></label>
+      <label class="field-label"><span>What it is about</span><textarea class="field" id="s-about" rows="3" maxlength="400" placeholder="One or two sentences"></textarea></label>
+      <label class="field-label"><span>When</span>
+        <select class="field short" id="s-kind">
+          <option value="event">Event with a date and time</option>
+          <option value="deadline">Deadline</option>
+          <option value="">No date</option>
+        </select></label>
+      <div class="two" id="s-event">
+        <label class="field-label"><span>Event date</span><input class="field" id="s-date" type="date"></label>
+        <label class="field-label"><span>Start time</span><input class="field" id="s-time" type="time"></label>
+      </div>
+      <label class="field-label" id="s-due-wrap" hidden><span>Due date</span><input class="field short" id="s-due" type="date"></label>
+      <label class="field-label"><span>Where</span><input class="field" id="s-loc" maxlength="120" placeholder="Building and room"></label>
+      <label class="field-label"><span>Link</span><input class="field" id="s-link" type="url" placeholder="https://"></label>
+      <label class="field-label"><span>Show in the issue for</span><input class="field short" id="s-issue" type="date"></label>
+      <button class="button dark" type="submit">Publish post</button>
+      <p class="msg" id="s-msg" aria-live="polite"></p>
+    </form>
+
+    <section id="tab-messages" class="panel" hidden>
+      <div class="eyebrow">From the contact form</div>
+      <h2>Messages</h2>
+      <p class="hint">Senders never see who runs the site. Reply opens your email app with their address filled in.</p>
+      <div class="segmented msg-filter" id="msg-filter" role="group" aria-label="Show messages">
+        <button type="button" data-show="open" aria-pressed="true">To answer</button>
+        <button type="button" data-show="all" aria-pressed="false">All</button>
+      </div>
+      <div id="messages"></div>
+    </section>
+
+    <section id="tab-recent" class="panel" hidden>
+      <div class="eyebrow">Clean up</div>
+      <h2>Recent posts</h2>
+      <p class="hint">Delete asks twice so nothing goes by accident.</p>
+      <div id="recent"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <a class="brand" href="./">SpiderBytes+.</a>
+  <span>Admin desk. Only emails on the admins list can publish.</span>
+  <a href="./">Back to the site</a>
+</footer>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>
