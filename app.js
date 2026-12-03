@@ -1,6 +1,7 @@
 import { LIVE, supabase, CATS, catOf, esc, ymd, addDays, todayIso, longDay, shortDay, clock, textDate, ICON } from './shared.js';
 import { SAMPLE_POSTS } from './sample.js';
 import { calEvent, googleUrl, icsFile, downloadIcs, slug } from './calendar.js';
+import { initAssistant } from './assistant.js';
 
 const ICON_SAVE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>';
 
@@ -607,6 +608,19 @@ $('contact-form').addEventListener('submit', async ev => {
   } finally {
     $('c-send').disabled = false;
   }
+});
+
+/* ---------- Assistant ---------- */
+initAssistant({
+  posts: () => state.posts,
+  ref: () => state.ref,
+  latest: () => state.latest,
+  isSaved,
+  setSaved,
+  openPost,
+  whenLabel,
+  changed: () => render(),
+  dialogOpen: () => !$('scrim').hidden
 });
 
 route();
