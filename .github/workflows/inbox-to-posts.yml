@@ -1,0 +1,29 @@
+name: Post forwarded SpiderBytes
+
+on:
+  schedule:
+    # Every 20 minutes from 4:00 to 15:59 UTC, which is about midnight to 11 AM in Richmond.
+    - cron: '*/20 4-15 * * *'
+  workflow_dispatch: {}          # adds a "Run workflow" button for checking right away
+
+concurrency:
+  group: inbox-to-posts
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the inbox and publish
+        run: python3 automation/inbox_to_posts.py
+        env:
+          IMAP_USER: ${{ secrets.IMAP_USER }}
+          IMAP_PASSWORD: ${{ secrets.IMAP_PASSWORD }}
+          ALLOWED_SENDERS: ${{ secrets.ALLOWED_SENDERS }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          SITE_URL: ${{ vars.SITE_URL }}
