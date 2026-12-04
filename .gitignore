@@ -1,0 +1,5 @@
+# Passwords for the inbox bot stay on computer
+automation/.env
+__pycache__/
+*.pyc
+.DS_Store
