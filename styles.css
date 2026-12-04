@@ -20,7 +20,7 @@
   --glass-edge: rgba(255, 255, 255, .24);
   --sheen: linear-gradient(135deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 38%, rgba(255,255,255,0) 60%, rgba(255,255,255,.05) 100%);
   --lift: 0 12px 40px rgba(2, 4, 30, .38), inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.06);
-  --blur: blur(28px) saturate(130%);
+  --blur: blur(22px) saturate(130%);
   --r-lg: 28px;
   --r-md: 20px;
   --r-sm: 14px;
@@ -35,22 +35,25 @@ body { margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--sans)
 
 /* Richmond blue and red background */
 body::before {
-  content: ""; position: fixed; inset: -15vmax; z-index: -2;
+  content: ""; position: fixed; inset: 0; z-index: -2;
   background:
     radial-gradient(42vmax 42vmax at 16% 12%, rgba(52, 64, 160, .55), transparent 65%),
     radial-gradient(36vmax 36vmax at 88% 18%, rgba(150, 30, 50, .42), transparent 66%),
     radial-gradient(46vmax 40vmax at 74% 90%, rgba(30, 36, 120, .55), transparent 64%),
     radial-gradient(32vmax 32vmax at 8% 86%, rgba(120, 20, 35, .32), transparent 64%),
     linear-gradient(160deg, #10153f 0%, #0b0e2c 50%, #1a0d1e 100%);
-  filter: blur(70px) saturate(.72);
-  animation: drift 34s ease-in-out infinite alternate;
+  filter: saturate(.72);
+  /* Its own still layer: painted once, never repainted while scrolling. */
+  transform: translateZ(0);
+  will-change: transform;
 }
 body::after {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .35;
   background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
   background-size: 3px 3px;
+  transform: translateZ(0);
+  will-change: transform;
 }
-@keyframes drift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-3vmax, 2vmax, 0) scale(1.06); } }
 
 a { color: inherit; text-decoration: none; }
 button { cursor: pointer; color: inherit; font: inherit; }
@@ -67,12 +70,17 @@ p { color: var(--muted); }
 .skip-link:focus { left: 12px; top: 12px; z-index: 99; padding: 10px 14px; border-radius: 12px; background: #000066; }
 [hidden] { display: none !important; }
 
-/* Shared glass surface */
+/* Shared glass surface.
+   Only the surfaces that float over moving content (header, phone nav, dialogs) get the live blur.
+   The background behind everything else is a still, smooth gradient, so blurring it would look the same
+   but cost a full re-blur of every card on every scroll frame, which is what made scrolling stutter. */
 .glass, .site-header, .issue-box, .edition, .notice, .home-search, .award, .card, .day, .table-scroll, .contact,
 footer, .sheet, .mobile-nav, .panel, .swipe, .onboard-card, .empty, .segmented {
   background: var(--sheen), var(--glass);
   border: 1px solid var(--glass-edge);
   box-shadow: var(--lift);
+}
+.site-header, .mobile-nav, .sheet, .onboard-card {
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
@@ -109,7 +117,7 @@ main { max-width: 1240px; margin: auto; padding: 0 28px 90px; }
 .notice { margin: 0 0 18px; padding: 14px 20px; border-radius: var(--r-md); border-left: 4px solid var(--red-hi); color: #fff; font-size: .875rem; line-height: 1.7; }
 
 /* Buttons */
-.button { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 46px; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--glass-edge); background: var(--sheen), var(--glass-2); color: #fff; font-size: .8rem; font-weight: 700; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 6px 20px rgba(0,0,30,.25); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); transition: transform .15s, background .2s; }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 46px; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--glass-edge); background: var(--sheen), var(--glass-2); color: #fff; font-size: .8rem; font-weight: 700; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 6px 20px rgba(0,0,30,.25); transition: transform .15s, background .2s; }
 .button:hover { background: var(--sheen), rgba(255,255,255,.22); }
 .button:active { transform: scale(.97); }
 .button.dark { border-color: rgba(240, 150, 160, .38); background: linear-gradient(180deg, rgba(180, 36, 56, .82), rgba(125, 12, 28, .82)); }
@@ -144,7 +152,7 @@ main { max-width: 1240px; margin: auto; padding: 0 28px 90px; }
     var(--sheen),
     linear-gradient(165deg, rgba(36, 42, 100, .84), rgba(16, 18, 48, .9));
   box-shadow: 0 24px 60px rgba(0,0,30,.45), inset 0 1px 0 rgba(255,255,255,.45);
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+ 
   transform: translateY(calc(var(--i) * 16px)) scale(calc(1 - var(--i) * .05));
   opacity: calc(1 - var(--i) * .28);
   transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .38s ease;
@@ -170,7 +178,7 @@ main { max-width: 1240px; margin: auto; padding: 0 28px 90px; }
 .stamp.skip { right: 22px; color: #ff8a95; border-color: #ff8a95; transform: rotate(14deg); background: rgba(153, 0, 0, .25); }
 
 .deck-actions { display: flex; align-items: center; gap: 18px; }
-.round { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--glass-edge); background: var(--sheen), var(--glass-2); box-shadow: var(--lift); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); transition: transform .15s; }
+.round { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--glass-edge); background: var(--sheen), var(--glass-2); box-shadow: var(--lift); transition: transform .15s; }
 .round:hover { transform: scale(1.06); }
 .round:active { transform: scale(.94); }
 .round svg { width: 26px; height: 26px; }
@@ -304,7 +312,7 @@ td .sub { display: block; margin-top: 3px; color: var(--muted); font-size: .8125
 /* Saved posts and calendar buttons */
 .saved-wrap { display: flex; flex-direction: column; min-width: 0; }
 .saved-wrap .card { flex: 1; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
-.saved-wrap .cal-row { padding: 10px 14px; border: 1px solid var(--glass-edge); border-top: 1px solid var(--line); border-radius: 0 0 var(--r-md) var(--r-md); background: rgba(255,255,255,.05); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.saved-wrap .cal-row { padding: 10px 14px; border: 1px solid var(--glass-edge); border-top: 1px solid var(--line); border-radius: 0 0 var(--r-md) var(--r-md); background: rgba(255,255,255,.05); }
 .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sheet .cal-row { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .cal-label { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--muted); font-size: .78rem; font-weight: 600; }
@@ -314,7 +322,7 @@ td .sub { display: block; margin-top: 3px; color: var(--muted); font-size: .8125
 .cal-btn.quiet { margin-left: auto; border-color: transparent; background: none; box-shadow: none; color: var(--faint); font-weight: 600; }
 .cal-btn.quiet:hover { color: #fff; background: rgba(255,255,255,.08); }
 .cal-none { color: var(--faint); font-size: .78rem; }
-.cal-all { display: flex; justify-content: space-between; align-items: center; gap: 28px; margin-top: 30px; padding: 28px 30px; border-radius: var(--r-lg); border: 1px solid var(--glass-edge); background: var(--sheen), var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.cal-all { display: flex; justify-content: space-between; align-items: center; gap: 28px; margin-top: 30px; padding: 28px 30px; border-radius: var(--r-lg); border: 1px solid var(--glass-edge); background: var(--sheen), var(--glass); box-shadow: var(--lift); }
 .cal-all h3 { margin: 10px 0 8px; font-family: var(--serif); font-size: 1.6rem; font-weight: 400; }
 .cal-all p { max-width: 620px; font-size: .9rem; }
 .cal-all .button { flex-shrink: 0; }
@@ -417,7 +425,6 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  body::before { animation: none; }
   *, *::before { transition: none !important; animation: none !important; }
 }
 
@@ -508,3 +515,8 @@ textarea.field { resize: vertical; line-height: 1.6; }
   .assistant.open { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 65; }
   .ask-panel { width: 100%; height: calc(100dvh - 90px); border-radius: 26px; }
 }
+
+/* Archive: Show more */
+.more-row { display: flex; justify-content: center; margin: 8px 0 12px; }
+.more-row small { color: var(--faint); font-weight: 600; letter-spacing: 0; }
+.card .cat small { color: var(--faint); font-weight: 600; letter-spacing: .04em; text-transform: none; }

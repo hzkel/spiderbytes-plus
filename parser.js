@@ -46,7 +46,7 @@ function parseBlock_(id, block) {
     about: summarize_(body),
     when: '', whenKind: '', whenText: '',
     where: (f.location || '').trim(),
-    link: (f.url || (body.match(/https?:\/\/\S+/) || [''])[0]).replace(/[),.!]+$/, ''),
+    link: safeLink_((f.url || (body.match(/https?:\/\/\S+/) || [''])[0]).replace(/[),.!]+$/, '')),
     _words: wordSet_(body)
   };
 
@@ -63,6 +63,11 @@ function parseBlock_(id, block) {
     else if (any) { ev.whenKind = 'date'; ev.whenText = monthDay_(any[1], any[2]); }
   }
   return ev;
+}
+
+/** Only web links: a "javascript:" or other odd URL in a post is dropped. */
+function safeLink_(url) {
+  return /^https?:\/\//i.test(url) ? url : '';
 }
 
 /** "Thursday 24SEP2026 06:00 PM" -> "2026-09-24T18:00" */

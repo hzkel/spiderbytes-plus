@@ -8,7 +8,9 @@ const ICON_SAVE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="tru
 const $ = id => document.getElementById(id);
 const VIEWS = ['today', 'week', 'deadlines', 'all', 'saved'];
 
-const state = { posts: [], ref: todayIso(), latest: '', cat: 'All', q: '', view: 'today', lastFocus: null, loaded: false, openId: null };
+const state = { posts: [], ref: todayIso(), latest: '', cat: 'All', q: '', view: 'today', lastFocus: null, loaded: false, openId: null, archiveDone: true, limit: 0 };
+const SHOW_STEP = 60;            // archive and search results render this many cards at a time
+state.limit = SHOW_STEP;
 
 /* ---------- Saved on this device ---------- */
 // Browser storage can be missing or full, so every read and write is guarded.
@@ -26,35 +28,69 @@ function setSaved(id, on) {
 }
 
 /* ---------- Loading ---------- */
+// Recent issues load first so the page is quick. Every older issue then loads in the background,
+// 1,000 posts per request (the most Supabase returns at once), so All posts and search reach back to the first issue.
+const RECENT_DAYS = 21, PAGE = 1000;
+
 async function load() {
   if (!LIVE) return useSample();
+  let sb, since;
   try {
-    const sb = await supabase();
-    const since = addDays(todayIso(), -60);
-    const { data, error } = await sb.from('posts').select('*').gte('issue_date', since)
-      .order('issue_date', { ascending: false }).limit(1000);
-    if (error) throw error;
-    setPosts(data || [], todayIso());
+    sb = await supabase();
+    since = addDays(todayIso(), -RECENT_DAYS);
+    const rows = await fetchPages(sb, q => q.gte('issue_date', since));
+    state.archiveDone = false;
+    setPosts(rows, todayIso());
   } catch (err) {
     console.error(err);
     useSample('The live feed could not be reached, so these are sample posts.');
+    return;
+  }
+  try {
+    await fetchPages(sb, q => q.lt('issue_date', since), page => addPosts(page));
+  } catch (err) {
+    console.error(err);
+  }
+  state.archiveDone = true;
+  render();
+}
+
+async function fetchPages(sb, where, onPage) {
+  const all = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await where(sb.from('posts').select('*'))
+      .order('issue_date', { ascending: false }).order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    const rows = data || [];
+    all.push(...rows);
+    if (onPage && rows.length) onPage(rows);
+    if (rows.length < PAGE) return all;
   }
 }
 
 function useSample(msg) {
   $('note').hidden = false;
   $('note').textContent = msg || 'Preview mode: these are real posts from the September 21, 2026 issue, shown as if today were that day. Connect Supabase to show live posts.';
+  state.archiveDone = true;
   setPosts(SAMPLE_POSTS, SAMPLE_POSTS[0].issue_date);
+}
+
+const SAFE_LINK = /^https?:\/\//i;
+function prep(p) {
+  return {
+    ...p,
+    link: SAFE_LINK.test(p.link || '') ? p.link : '',
+    eventDate: p.when_kind === 'event' && p.when_at ? p.when_at.slice(0, 10) : '',
+    eventTime: p.when_kind === 'event' && p.when_at && p.when_at.includes('T') ? p.when_at.slice(11, 16) : '',
+    dueDate: p.when_kind === 'deadline' ? textDate(p.when_text, p.issue_date) : '',
+    hay: [p.title, p.about, p.location, p.category].join(' ').toLowerCase()
+  };
 }
 
 function setPosts(rows, ref) {
   const seen = new Set();
-  state.posts = rows.filter(p => p && p.id && !seen.has(p.id) && seen.add(p.id)).map(p => ({
-    ...p,
-    eventDate: p.when_kind === 'event' && p.when_at ? p.when_at.slice(0, 10) : '',
-    eventTime: p.when_kind === 'event' && p.when_at && p.when_at.includes('T') ? p.when_at.slice(11, 16) : '',
-    dueDate: p.when_kind === 'deadline' ? textDate(p.when_text, p.issue_date) : ''
-  }));
+  state.posts = rows.filter(p => p && p.id && !seen.has(p.id) && seen.add(p.id)).map(prep);
   state.ref = ref;
   state.latest = state.posts.reduce((m, p) => (p.issue_date > m ? p.issue_date : m), '');
   state.loaded = true;
@@ -62,12 +98,19 @@ function setPosts(rows, ref) {
   if (state.latest && store.get(KEY_FIRST, null) === null) openOnboard();
 }
 
+function addPosts(rows) {
+  const seen = new Set(state.posts.map(p => String(p.id)));
+  const fresh = rows.filter(p => p && p.id && !seen.has(String(p.id)) && seen.add(String(p.id))).map(prep);
+  if (!fresh.length) return;
+  state.posts = state.posts.concat(fresh);
+  render();
+}
+
 /* ---------- Organizing ---------- */
 const inCat = p => state.cat === 'All' || p.category === state.cat;
 const matches = p => {
   if (!state.q) return true;
-  const hay = [p.title, p.about, p.location, p.category].join(' ').toLowerCase();
-  return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => p.hay.includes(w));
 };
 const byTime = (a, b) => (a.when_at || '~').localeCompare(b.when_at || '~');
 const daysFrom = d => Math.round((ymd(d) - ymd(state.ref)) / 864e5);
@@ -97,14 +140,14 @@ function timeLeft(d) {
   return n <= 0 ? 'Due today' : n === 1 ? '1 day left' : n + ' days left';
 }
 const metaRow = (kind, text, cls = '') => text ? `<span class="m ${cls}">${ICON[kind]}<span>${esc(text)}</span></span>` : '';
-const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const plural = (n, word) => n.toLocaleString('en-US') + ' ' + word + (n === 1 ? '' : 's');
 
-function card(p) {
+function card(p, withIssue) {
   const c = catOf(p.category);
   const when = whenLabel(p);
   return `<button type="button" class="card" data-id="${esc(p.id)}" style="--c:${c.color}">
     ${isSaved(p.id) ? `<span class="saved-mark" aria-label="Saved">${ICON_SAVE}</span>` : ''}
-    <span class="cat">${esc(c.short)}</span>
+    <span class="cat">${esc(c.short)}${withIssue ? `<small> · ${esc(shortDay(p.issue_date))} issue</small>` : ''}</span>
     <span class="t">${esc(p.title)}</span>
     ${p.about ? `<span class="a">${esc(p.about)}</span>` : ''}
     ${when || p.location ? `<span class="meta">${metaRow('when', when, p.dueDate ? 'due' : '')}${metaRow('where', p.location)}</span>` : ''}
@@ -121,6 +164,22 @@ function byCategory(list) {
       <div class="group-head"><h3>${esc(c.key)}</h3><span>${plural(items.length, 'post')}</span></div>
       <div class="grid">${items.map(card).join('')}</div></section>`;
   }).join('');
+}
+
+// The archive and search results: newest issues first, one section per month, a few dozen cards at a time.
+function byMonth(list) {
+  const sorted = [...list].sort((a, b) => b.issue_date.localeCompare(a.issue_date) || byTime(a, b));
+  const shown = sorted.slice(0, state.limit);
+  const total = {};
+  sorted.forEach(p => { const m = p.issue_date.slice(0, 7); total[m] = (total[m] || 0) + 1; });
+  const months = [...new Set(shown.map(p => p.issue_date.slice(0, 7)))];
+  const left = sorted.length - shown.length;
+  return months.map(m => {
+    const label = ymd(m + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    return `<section class="group" style="--c:var(--blue-hi)">
+      <div class="group-head"><h3>${esc(label)}</h3><span>${plural(total[m], 'post')}</span></div>
+      <div class="grid">${shown.filter(p => p.issue_date.slice(0, 7) === m).map(p => card(p, true)).join('')}</div></section>`;
+  }).join('') + (left ? `<div class="more-row"><button type="button" class="button" data-more>Show ${Math.min(left, SHOW_STEP)} more <small>${left.toLocaleString()} left</small></button></div>` : '');
 }
 
 function byDay(list) {
@@ -226,7 +285,7 @@ const HEAD = {
   today: () => ["Today's issue", state.latest ? longDay(state.latest) : 'Latest issue', 'Every post from the latest email, grouped by category.'],
   week: () => ['Next 7 days', 'This week', 'Events by day and start time. Tap one for details.'],
   deadlines: () => ['Applications and sign ups', 'Deadlines', 'Sorted by what is due first.'],
-  all: () => ['Last 60 days', 'All posts', 'Every post we have, grouped by category.'],
+  all: () => ['Archive', 'All posts', 'Every post since SpiderBytes+ started, newest first.'],
   saved: () => ['Your shortlist', 'Saved posts', 'Everything you swiped right on. Kept only on this device.']
 };
 const UNIT = { week: 'event', deadlines: 'deadline' };
@@ -258,21 +317,37 @@ function render() {
       .join('');
 
   const list = shown.filter(inCat);
-  const [eyebrow, title, sub] = state.q ? ['Search', `Results for “${state.q}”`, 'Matching posts from the last 60 days.'] : HEAD[state.view]();
+  const [eyebrow, title, sub] = state.q ? ['Search', `Results for “${state.q}”`, 'Matching posts from every issue, newest first.'] : HEAD[state.view]();
   $('v-eyebrow').textContent = eyebrow;
   $('v-title').textContent = title;
-  $('v-sub').textContent = sub;
+  $('v-sub').textContent = sub + (!state.archiveDone && (state.q || state.view === 'all') ? ' Older issues are still loading.' : '');
   $('v-count').textContent = plural(list.length, (!state.q && UNIT[state.view]) || 'post');
 
   let html;
-  if (state.q) html = list.length ? byCategory(list) : empty('No matching posts.', 'Try a shorter word, a building name, or an office.');
+  if (state.q) html = list.length ? byMonth(list) : empty('No matching posts.', 'Try a shorter word, a building name, or an office.');
   else if (state.view === 'week') html = list.length ? byDay(list) : empty('No events this week.', 'New events show up here as soon as they are posted.');
   else if (state.view === 'deadlines') html = list.length ? deadlineTable(list) : empty('No deadlines ahead.', 'Applications and sign ups with a due date show up here.');
   else if (state.view === 'saved') html = list.length ? savedView(list) : empty('Nothing saved yet.', 'Swipe right on a post, or tap Save in its details, to keep it here.');
-  else if (state.view === 'all') html = list.length ? byCategory(list) : empty('No posts yet.', 'Posts from the last 60 days show up here.');
+  else if (state.view === 'all') html = list.length ? byMonth(list) : empty('No posts yet.', 'Every post ever published shows up here.');
   else html = list.length ? byCategory(list) : empty('No posts in the latest issue.', 'Check back after the next SpiderBytes.');
   $('view').innerHTML = html;
+  watchMore();
   renderDeck();
+}
+
+// Load the next batch on its own when the Show more button scrolls into view.
+const moreObserver = 'IntersectionObserver' in window
+  ? new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) showMore(); }, { rootMargin: '600px 0px' })
+  : null;
+function watchMore() {
+  if (!moreObserver) return;
+  moreObserver.disconnect();
+  const btn = $('view').querySelector('[data-more]');
+  if (btn) moreObserver.observe(btn);
+}
+function showMore() {
+  state.limit += SHOW_STEP;
+  render();
 }
 
 /* ---------- Detail dialog ---------- */
@@ -329,6 +404,7 @@ function route() {
   if (h === 'swipe') { render(); return; }
   state.view = VIEWS.includes(h) ? h : 'today';
   if (VIEWS.includes(h)) { state.q = ''; $('q').value = ''; state.cat = 'All'; }
+  state.limit = SHOW_STEP;
   render();
 }
 const goBoard = () => $('board').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -338,16 +414,16 @@ window.addEventListener('hashchange', () => {
   if (location.hash === '#swipe') $('swipe').scrollIntoView({ behavior: 'smooth', block: 'start' });
   else if (location.hash) goBoard();
 });
-$('view').addEventListener('click', ev => { if (calClick(ev)) return; const el = ev.target.closest('[data-id]'); if (el) openPost(el.dataset.id); });
+$('view').addEventListener('click', ev => { if (ev.target.closest('[data-more]')) { showMore(); return; } if (calClick(ev)) return; const el = ev.target.closest('[data-id]'); if (el) openPost(el.dataset.id); });
 $('d-cal').addEventListener('click', calClick);
 $('view').addEventListener('keydown', ev => {
   const el = ev.target.closest('tr[data-id]');
   if (el && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openPost(el.dataset.id); }
 });
-$('chips').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) { state.cat = b.dataset.cat; render(); } });
+$('chips').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) { state.cat = b.dataset.cat; state.limit = SHOW_STEP; render(); } });
 let timer;
-$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.q = $('q').value.trim(); render(); }, 150); });
-$('search-form').addEventListener('submit', ev => { ev.preventDefault(); state.q = $('q').value.trim(); render(); goBoard(); });
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.q = $('q').value.trim(); state.limit = SHOW_STEP; render(); }, 150); });
+$('search-form').addEventListener('submit', ev => { ev.preventDefault(); state.q = $('q').value.trim(); state.limit = SHOW_STEP; render(); goBoard(); });
 $('d-close').addEventListener('click', closePost);
 $('d-save').addEventListener('click', () => { setSaved(state.openId, !isSaved(state.openId)); syncSaveButton(); render(); renderDeck(); });
 $('scrim').addEventListener('click', ev => { if (ev.target === $('scrim')) closePost(); });
@@ -611,8 +687,13 @@ $('contact-form').addEventListener('submit', async ev => {
 });
 
 /* ---------- Assistant ---------- */
+// The helper answers about what is current: the last 60 days, plus anything still coming up from older issues.
+const current = () => {
+  const since = addDays(state.ref, -60);
+  return state.posts.filter(p => p.issue_date >= since || p.eventDate >= state.ref || p.dueDate >= state.ref);
+};
 initAssistant({
-  posts: () => state.posts,
+  posts: current,
   ref: () => state.ref,
   latest: () => state.latest,
   isSaved,
